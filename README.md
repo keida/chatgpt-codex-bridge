@@ -28,7 +28,9 @@ $skill-installer 请安装 https://github.com/keida/chatgpt-codex-bridge/tree/ma
 & '<existing-python.exe>' -I -B -S -X utf8 '<installed-skill-directory>\scripts\check_host.py' --bridge-home '<existing-bridge-directory>'
 ```
 
-脚本只检查运行文件、既有收据目录、必要控制文件、用户会话、Codex 安装和实际运行它的 Python。它不会打开聊天、派发消息、修改权限、写入运行目录或建立服务，也不要求启用 PowerShell 脚本文件执行。若 Python 自身无法启动，就先报告宿主执行被阻塞。`HOST_PREREQUISITES_PRESENT` 只表示这些前提具备；目标 Worker 的实时权限、空闲状态和接口兼容性仍需按 Skill 检查。
+脚本只检查运行文件、既有收据目录、必要控制文件、用户会话、Codex 安装和实际运行它的 Python。它不会打开聊天、派发消息、修改权限、写入运行目录或建立服务，也不要求启用 PowerShell 脚本文件执行。若 Python 自身无法启动，就先报告宿主执行被阻塞。
+
+**预检返回 `HOLD_HOST_PREREQUISITES` 时，退出码也可能是 0。** 只有退出码为 0 且唯一的 JSON 报告中 `status` 为 `HOST_PREREQUISITES_PRESENT`，才可按[检查示例](skills/chatgpt-codex-bridge/references/interface.md#invocation)继续。其他情况都应停在预检，不能运行 `inspect`。预检通过后仍需核实目标 Worker 的实时权限、空闲状态和接口兼容性。
 
 后续可在 Codex 中输入：
 
@@ -36,7 +38,9 @@ $skill-installer 请安装 https://github.com/keida/chatgpt-codex-bridge/tree/ma
 $chatgpt-codex-bridge 检查当前已授权项目的既有 Bridge 绑定和宿主环境，先只做 inspect。
 ```
 
-若配置了 `CHATGPT_CODEX_BRIDGE_HOME` 和 `CHATGPT_CODEX_BRIDGE_PYTHON`，Skill 可读取它们。未配置时，只会检查当前用户 Documents 下原有的 `D-AI-Handoff-Lab/chatgpt-codex-bridge-v01-20261128` 目录，并要求确认 Python 路径；不会扫描其他项目。
+预检优先使用 `--bridge-home`，其次读取 `CHATGPT_CODEX_BRIDGE_HOME`。只有两者都未提供时，才会检查当前用户 Documents 下的 `D-AI-Handoff-Lab/chatgpt-codex-bridge-v01-20261128`。显式空路径、相对路径都返回 HOLD。Skill 可从 `CHATGPT_CODEX_BRIDGE_PYTHON` 读取已授权的 Python 路径。
+
+预检会先解析运行目录，再检查其中的 `bridge.py`、`observe-ui.ps1`、`README.md` 和 `evidence/`。如果某个子项重定向到别处，预检结果为 HOLD，不能继续运行 Bridge。请核对原目录和回执位置，保留已有文件和账本。
 
 ## 运行边界
 
@@ -59,6 +63,7 @@ $chatgpt-codex-bridge 检查当前已授权项目的既有 Bridge 绑定和宿�
 | `skills/chatgpt-codex-bridge/` | 实际安装到 Codex 的目录。 |
 | `runtime/bridge.py` | 原版 Python 源码快照，字节未改。 |
 | `runtime/observe-ui.ps1` | 原版 Windows UI 观察器快照，字节未改。 |
+| `tests/test_check_host.py` | 仓库内的离线预检回归测试，不随 Skill 安装。 |
 | `docs/status.md` | 发布范围、源文件校验和验证边界。 |
 
 `runtime/` 供审阅和保存源码；缺少私人控制文件、运行状态及收据，**不能直接当作第二套在线 Bridge 启动**。仓库不包含历史聊天、真实绑定、Task Packet、测试回执、实验分支或宿主全局配置。

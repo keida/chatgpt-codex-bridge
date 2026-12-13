@@ -39,6 +39,13 @@ def directory(path):
     return path.resolve(strict=True)
 
 
+def runtime_entry(root, name):
+    # v0.1 locates its observer and ledger relative to the resolved bridge.py.
+    path = root / name
+    require(path.resolve(strict=True) == path, "Runtime entry is redirected: " + str(path))
+    return path
+
+
 def readable_file(path, expected_hash=None):
     require(path.is_file(), "Required file is missing: " + str(path))
     actual_hash = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -49,6 +56,8 @@ def readable_file(path, expected_hash=None):
 
 
 def identity():
+    require(os.name == "nt" and sys.platform == "win32",
+            "Windows is required; host checks were not attempted.")
     from ctypes import wintypes
 
     shell = ctypes.WinDLL("shell32", use_last_error=True)
@@ -79,9 +88,10 @@ def codex_package():
         capture_output=True, encoding="utf-8-sig", timeout=10, check=True,
         creationflags=subprocess.CREATE_NO_WINDOW,
     )
+    require(result.stdout.strip(), "OpenAI.Codex was not found for the current user.")
     package = json.loads(result.stdout)
     require(isinstance(package, dict) and package.get("InstallLocation"),
-            "OpenAI.Codex is not installed for the current user.")
+            "OpenAI.Codex package metadata lacks an installation path.")
     binary = Path(package["InstallLocation"]) / "app/resources/codex.exe"
     require(binary.is_absolute() and binary.is_file(), "Codex executable is missing: " + str(binary))
     return {"binary": str(binary), "version": str(package.get("Version", "UNKNOWN"))}
@@ -108,21 +118,21 @@ def main():
 
     root = None
     package = None
-    if os.name != "nt" or sys.platform != "win32":
-        checks.append({"name": "windows.identity", "passed": False, "detail": "Windows is required; host checks were not attempted."})
-    else:
-        check("windows.identity", identity)
-        check("python.interpreter", interpreter)
+    home = None
+    if check("windows.identity", identity) and check("python.interpreter", interpreter):
         home = check("user.profile", lambda: directory(Path.home()))
-        requested_root = args.bridge_home or (str(home / "Documents/D-AI-Handoff-Lab/chatgpt-codex-bridge-v01-20261128") if home else None)
-        root = check("runtime.directory", lambda: directory(Path(requested_root)) if requested_root else require(False, "Supply --bridge-home; the current user profile is unavailable."))
+    if home:
+        requested_root = args.bridge_home
+        if requested_root is None:
+            requested_root = home / "Documents/D-AI-Handoff-Lab/chatgpt-codex-bridge-v01-20261128"
+        root = check("runtime.directory", lambda: directory(Path(requested_root)))
         if root:
-            check("runtime.README.md", lambda: readable_file(root / "README.md"))
-            for name, expected_hash in SOURCE_HASHES.items():
-                check("runtime." + name, lambda name=name, expected_hash=expected_hash: readable_file(root / name, expected_hash))
-            check("runtime.evidence", lambda: directory(root / "evidence"))
+            check("runtime.README.md", lambda: readable_file(runtime_entry(root, "README.md")))
+            for name in SOURCE_HASHES:
+                check("runtime." + name, lambda name=name: readable_file(runtime_entry(root, name), SOURCE_HASHES[name]))
+            check("runtime.evidence", lambda: directory(runtime_entry(root, "evidence")))
         for relative_path in POLICY_FILES:
-            check("policy." + relative_path, lambda relative_path=relative_path: readable_file(home / relative_path) if home else require(False, "The current user profile is unavailable."))
+            check("policy." + relative_path, lambda relative_path=relative_path: readable_file(home / relative_path))
         package = check("codex.current-user-package", codex_package)
 
     failed = sum(not item["passed"] for item in checks)
