@@ -1,6 +1,6 @@
 # Packaging status
 
-Prepared on 2026-12-13 from the retained v0.1 runtime. This is packaging work, not a new execution engine. The GitHub publication step must be verified separately before describing this repository as published.
+Published on 2026-12-13 as the public repository [keida/chatgpt-codex-bridge](https://github.com/keida/chatgpt-codex-bridge), from the retained v0.1 runtime. This is packaging work, not a new execution engine.
 
 ## Source identity
 
@@ -29,6 +29,8 @@ The following checks were completed on 2026-12-13:
 | --- | --- |
 | Skill metadata | The bundled skill-creator validator accepted the frontmatter and naming. |
 | Installer layout and copy | The official local installer validated the selected skill directory, parsed its GitHub directory URL, copied all four skill files into an isolated temporary destination with identical hashes, and rejected an existing destination. No active skill was replaced. |
+| Public GitHub publication | All ten files were uploaded and fetched back from commit `4f4a5e97360ec2a07f8d99cb58ba216635fb2e37`; every remote Git blob hash matched the reviewed local content. Repository visibility was verified as public. |
+| Real GitHub installation | The official `install-skill-from-github.py` downloaded the public repository at that commit and installed `skills/chatgpt-codex-bridge` into a separate test destination. All four installed file hashes match, and skill metadata validation passed. No active Codex skill was overwritten. |
 | Internal references | All relative Markdown references in the installed subtree resolve. |
 | Source identity and syntax | Both runtime files match the retained SHA-256 values; Python parses without execution; the original observer has zero Windows PowerShell syntax errors. |
 | Existing Windows host | The Python diagnostic returned `HOST_PREREQUISITES_PRESENT`, with 14 checks passing under the ordinary interactive user and Python 3.14.5. |
@@ -41,4 +43,4 @@ The following checks were completed on 2026-12-13:
 
 The first proposed PowerShell diagnostic could not run under the host's script-file execution policy. It was replaced with the Python diagnostic included here; no execution policy was changed. The diagnostic's only subprocess is a bounded, read-only Codex package-metadata query. It does not start Codex or execute a PowerShell script file.
 
-The host now reports Codex package 26.1209.5187.0. Package presence does not establish that the retained runtime's experimental APIs or UI labels remain compatible with that version. Current app-server compatibility, actual Codex skill discovery, authenticated GitHub download, live Worker permissions, and live dispatch were not tested in this packaging verification. No performance comparison or task dispatch was performed.
+The host now reports Codex package 26.1209.5187.0. Package presence does not establish that the retained runtime's experimental APIs or UI labels remain compatible with that version. Current app-server compatibility, actual discovery in a running Codex client, live Worker permissions, and live dispatch were not tested in this packaging verification. No performance comparison or task dispatch was performed.
