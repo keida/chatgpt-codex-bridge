@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.md text eol=lf
+*.yaml text eol=lf
+*.ps1 text eol=lf
+runtime/bridge.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+runtime/observe-ui.ps1 -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol

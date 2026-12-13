@@ -1,0 +1,6 @@
+interface:
+  display_name: "ChatGPT–Codex Bridge"
+  short_description: "Inspect and use an existing Windows Bridge host"
+  default_prompt: "Use $chatgpt-codex-bridge to inspect the approved existing host and Worker binding before dispatch."
+policy:
+  allow_implicit_invocation: false

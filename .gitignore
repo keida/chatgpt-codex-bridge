@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!*.example
+evidence/
+receipts/
+logs/
+*.log
+*.jsonl
+*.zip
+*binding*.json
+*request*.json
+auth.json
+config.toml
+test-install/
